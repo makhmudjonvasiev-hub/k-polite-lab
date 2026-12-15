@@ -42,21 +42,22 @@ K-Polite Lab은 이 문제를 **규칙 기반 변환 엔진**으로 해결합니
 
 ```
 k-polite-lab-202400456/
-├── index.html                              # 앱 전체 (HTML + CSS + JS, 단일 파일)
-├── README.md                               # 이 문서
-├── K-Polite-Lab_발표자료_202400456.pptx    # 발표 슬라이드 (수정 가능)
-├── K-Polite-Lab_발표자료_202400456.pdf     # 발표 슬라이드 (PDF, 인쇄·제출용)
-└── 발표_대본_3분.md                        # 3~4분 발표 대본과 예상 질문
+├── index.html      # 앱 전체 (HTML + CSS + JS, 단일 파일)
+└── README.md       # 이 문서
 ```
+
+- 공개 배포 저장소(GitHub): https://github.com/makhmudjonvasiev-hub/k-polite-lab — 위 두 파일이 그대로 올라가 있습니다.
+- 발표 슬라이드(`K-Polite-Lab_발표자료_202400456.pptx` / `.pdf`)와 발표 대본(`발표_대본_3분.md`)은
+  Cyber Campus **`[P02] Final Project Presentation`** 게시물에 첨부했습니다.
 
 `index.html` 안에는 스타일(`<style>`), 변환 엔진(`KPolite`), 화면 로직이 모두 들어 있습니다.
 외부 CDN·폰트 파일·이미지 요청이 **0건**이라 오프라인에서도 동일하게 동작합니다.
 
 ## 5. 실행 방법
 
-1. `index.html`을 브라우저로 연다. (더블클릭 또는 파일 끌어다 놓기)
-2. 서버가 필요하면 폴더에서 `python3 -m http.server 8000` 실행 후 `http://localhost:8000` 접속.
-3. 모바일에서는 Pickle 앱의 미니앱 카드, 또는 공유 링크로 연다.
+1. 배포 주소(GitHub Pages): **https://makhmudjonvasiev-hub.github.io/k-polite-lab/** — PC·모바일 브라우저에서 바로 열린다.
+2. 내려받은 `index.html`을 브라우저로 연다. (더블클릭 또는 파일 끌어다 놓기)
+3. 서버가 필요하면 폴더에서 `python3 -m http.server 8000` 실행 후 `http://localhost:8000` 접속.
 
 발표자료는 `K-Polite-Lab_발표자료_202400456.pptx`(수정) 또는 `.pdf`(그대로 발표)를 사용한다.
 
