@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="한국어 높임법 3단계(해체·해요체·하십시오체) 변환기 — K-Polite Lab">
+<title>K-Polite Lab — 말투 변환기</title>
+<style>
+:root {
+  --paper: #f7f3ea;
+  --surface: #fffdf7;
+  --surface-2: #f1eadb;
+  --ink: #1b1814;
+  --ink-soft: #4a443a;
+  --muted: #79705f;
+  --line: #e0d7c4;
+  --line-strong: #c9bda4;
+  --accent: #23407a;      /* 쪽빛 */
+  --accent-soft: #e6ebf4;
+  --seal: #b23a2e;        /* 인장 */
+  --seal-soft: #f7e5e1;
+  --ok: #2f6b4f;
+  --ok-soft: #e3efe7;
+  --shadow: 3px 3px 0 rgba(35, 64, 122, .10);
+  --radius: 14px;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --serif: "Hahmlet", "Nanum Myeongjo", "Apple SD Gothic Neo", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14120f;
+    --surface: #1c1915;
+    --surface-2: #221e19;
+    --ink: #f3ede1;
+    --ink-soft: #d8cfbf;
+    --muted: #9c9283;
+    --line: #322c24;
+    --line-strong: #4a4236;
+    --accent: #a8c0ea;
+    --accent-soft: #232c3d;
+    --seal: #e07a6c;
+    --seal-soft: #33211e;
+    --ok: #8fc7a8;
+    --ok-soft: #1e2b24;
+    --shadow: 3px 3px 0 rgba(0, 0, 0, .45);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 420px at 12% -8%, rgba(178, 58, 46, .06), transparent 70%),
+    radial-gradient(800px 500px at 92% 4%, rgba(35, 64, 122, .07), transparent 72%);
+  z-index: 0;
+}
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 26px 18px calc(56px + env(safe-area-inset-bottom));
+}
+
+/* ---------- 머리글 ---------- */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--seal);
+  box-shadow: 0 0 0 3px var(--seal-soft);
+}
+.eyebrow .sep { opacity: .5; }
+h1 {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(31px, 8.2vw, 44px);
+  line-height: 1.34;
+  letter-spacing: -.02em;
+  margin: 14px 0 10px;
+}
+h1 em { font-style: normal; color: var(--seal); }
+.lede {
+  margin: 0 0 20px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  max-width: 46ch;
+  word-break: keep-all;
+}
+.lede b { color: var(--ink); font-weight: 600; }
+
+/* ---------- 탭 ---------- */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  margin: 0 -18px 18px;
+  padding: 8px 18px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab .num {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  opacity: .7;
+}
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -2px 0 var(--seal);
+}
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 공통 ---------- */
+.panel[hidden] { display: none; }
+.panel { animation: fade .22s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0 0 12px; }
+.section-head h2 {
+  font-family: var(--serif);
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: -.01em;
+}
+.section-head .hint { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+textarea, input[type="text"] {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+  box-shadow: inset 0 1px 0 rgba(0,0,0,.02);
+}
+textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-family: var(--sans);
+  cursor: pointer;
+  min-height: 34px;
+}
+.chip:hover, .chip:focus-visible { border-style: solid; border-color: var(--accent); color: var(--ink); outline: none; }
+
+.primary {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.primary:active { transform: translateY(1px); box-shadow: 2px 2px 0 rgba(35,64,122,.14); }
+.primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- 결과 카드 ---------- */
+.results { display: grid; gap: 12px; margin-top: 18px; }
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 14px 14px 10px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.level-name { font-family: var(--serif); font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+.level-sub { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--muted); }
+.out {
+  margin: 0 0 10px;
+  font-size: 19px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  min-height: 1.5em;
+}
+.card--hae { border-style: dashed; }
+.card--hapsio {
+  border-color: var(--ink);
+  border-width: 1.5px;
+  background:
+    linear-gradient(180deg, var(--seal-soft), transparent 46%),
+    var(--surface);
+}
+.stamp {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 40px; height: 40px;
+  border: 1.5px solid var(--seal);
+  border-radius: 8px;
+  color: var(--seal);
+  display: grid; place-items: center;
+  font-family: var(--serif);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  transform: rotate(-7deg);
+  opacity: .85;
+  letter-spacing: .04em;
+}
+.card-foot { display: flex; gap: 6px; padding-top: 8px; border-top: 1px dotted var(--line); }
+.ghost {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ghost:hover { border-color: var(--accent); color: var(--ink); }
+.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 규칙 태그 */
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; padding: 0; list-style: none; }
+.tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .02em;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.tag--seal { background: var(--seal-soft); color: var(--seal); border-color: color-mix(in srgb, var(--seal) 24%, transparent); }
+
+details.rules {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  padding: 10px 12px;
+}
+details.rules summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  list-style: none;
+}
+details.rules summary::-webkit-details-marker { display: none; }
+details.rules summary::before { content: "＋ "; }
+details.rules[open] summary::before { content: "－ "; }
+.rule-row {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px dotted var(--line);
+  font-size: 13px;
+}
+.rule-row:first-of-type { border-top: 0; }
+.rule-row .k { font-family: var(--mono); font-size: 10.5px; color: var(--accent); padding-top: 2px; }
+.rule-row .v { color: var(--ink-soft); word-break: keep-all; overflow-wrap: break-word; }
+.rule-row .v b { color: var(--ink); }
+.rule-row .v small { display: block; color: var(--muted); font-size: 11.5px; }
+
+/* ---------- 상황 템플릿 ---------- */
+.scen-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.scen {
+  text-align: left;
+  min-height: 62px;
+  padding: 10px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.scen .ico { display: block; font-size: 15px; margin-bottom: 3px; }
+.scen[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); box-shadow: var(--shadow); background: var(--surface); }
+.scen:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  margin-bottom: 14px;
+}
+.segmented button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+.scen-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.scen-ko {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 17.5px;
+  line-height: 1.68;
+  font-weight: 500;
+  word-break: keep-all;
+}
+.lang { display: grid; grid-template-columns: 30px 1fr; gap: 8px; padding: 7px 0; border-top: 1px dotted var(--line); }
+.lang-label { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--muted); padding-top: 3px; }
+.lang p { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; word-break: keep-all; overflow-wrap: break-word; }
+
+/* ---------- 언어학 분석 ---------- */
+.sys-grid { display: grid; gap: 10px; margin-bottom: 20px; }
+.sys {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.sys h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 15.5px; }
+.sys p { margin: 0 0 6px; font-size: 13.5px; color: var(--ink-soft); word-break: keep-all; overflow-wrap: break-word; }
+.sys .ex { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.sys.mark { border-left-color: var(--seal); }
+.sys.mark .ex { color: var(--seal); }
+
+.tokline { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.tok {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tok.is-pred { border-color: var(--ink); box-shadow: var(--shadow); }
+.tok em { font-style: normal; font-family: var(--mono); font-size: 9.5px; color: var(--muted); font-weight: 400; letter-spacing: .02em; }
+.tok em.hi { color: var(--seal); }
+
+/* ---------- 퀴즈 ---------- */
+.quiz-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.quiz-progress { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--muted); }
+.quiz-score { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--seal); }
+.q { font-family: var(--serif); font-size: 18px; line-height: 1.5; margin: 0 0 14px; word-break: keep-all; }
+.opts { display: grid; gap: 8px; }
+.opt {
+  text-align: left;
+  min-height: 50px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opt.is-right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.is-wrong { border-color: var(--seal); background: var(--seal-soft); }
+.opt[disabled] { cursor: default; opacity: .95; }
+.feedback { margin-top: 12px; border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; background: var(--surface-2); font-size: 13.5px; color: var(--ink-soft); }
+.feedback { word-break: keep-all; }
+.feedback b { color: var(--ink); }
+.feedback .why { display: block; margin-top: 4px; color: var(--muted); }
+.quiz-end { text-align: center; padding: 22px 12px; }
+.quiz-end .big { font-family: var(--serif); font-size: 40px; line-height: 1; margin: 0 0 6px; }
+.quiz-end p { margin: 0 0 14px; color: var(--ink-soft); font-size: 14px; }
+
+/* ---------- 토스트 ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 20px);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  z-index: 20;
+  max-width: calc(100% - 36px);
+  text-align: center;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+footer {
+  margin-top: 34px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 와이드 ---------- */
+html[data-wide] .wrap { max-width: 1080px; }
+@media (max-width: 430px) {
+  .tab .num { display: none; }
+}
+@media (min-width: 860px) {
+  html[data-wide] .masthead {
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    column-gap: 34px;
+    align-items: end;
+  }
+  html[data-wide] .masthead .eyebrow { grid-column: 1 / -1; }
+  html[data-wide] .masthead h1 { grid-column: 1; margin-bottom: 4px; }
+  html[data-wide] .masthead .lede { grid-column: 2; margin: 0 0 10px; max-width: none; }
+}
+@media (min-width: 860px) {
+  html[data-wide] .wrap { padding: 40px 28px 70px; }
+  html[data-wide] .results { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  html[data-wide] .scen-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-wide] .sys-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-wide] .lede { font-size: 16px; }
+  html[data-wide] .primary { width: auto; padding: 0 26px; }
+}
+@media (max-width: 359px) {
+  .scen-list { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="eyebrow"><span class="dot"></span>K-Polite Lab <span class="sep">/</span> 언어학과 202400456</div>
+    <h1>말투를,<br><em>상황에 맞게.</em></h1>
+    <p class="lede">같은 문장도 듣는 사람에 따라 달라집니다. 한국어 높임법 <b>3단계</b>로 바꿔 주고, 왜 그렇게 바뀌는지 <b>규칙</b>으로 설명하는 말투 실험실입니다.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="기능 선택">
+    <button class="tab" role="tab" id="tab-convert" aria-controls="panel-convert" aria-selected="true" data-panel="convert"><span class="num">01</span>말투 변환기</button>
+    <button class="tab" role="tab" id="tab-scenario" aria-controls="panel-scenario" aria-selected="false" data-panel="scenario"><span class="num">02</span>상황별 템플릿</button>
+    <button class="tab" role="tab" id="tab-analyze" aria-controls="panel-analyze" aria-selected="false" data-panel="analyze"><span class="num">03</span>언어학 분석</button>
+    <button class="tab" role="tab" id="tab-quiz" aria-controls="panel-quiz" aria-selected="false" data-panel="quiz"><span class="num">04</span>30초 퀴즈</button>
+  </nav>
+
+  <!-- 01 말투 변환기 -->
+  <section class="panel" id="panel-convert" role="tabpanel" aria-labelledby="tab-convert">
+    <div class="section-head">
+      <h2>말투 변환기</h2>
+      <span class="hint">해체 · 해요체 · 하십시오체</span>
+    </div>
+    <div class="field">
+      <label for="input">문장을 입력하세요</label>
+      <textarea id="input" rows="2" placeholder="예) 밥 먹었어?" autocomplete="off" spellcheck="false"></textarea>
+      <div class="chips" id="chips"></div>
+    </div>
+    <button class="primary" id="go" type="button">말투 바꾸기</button>
+    <div class="results" id="results" aria-live="polite"></div>
+    <details class="rules" id="rulebox" open>
+      <summary>적용된 변환 규칙</summary>
+      <div id="rulesInner"></div>
+    </details>
+  </section>
+
+  <!-- 02 상황별 템플릿 -->
+  <section class="panel" id="panel-scenario" role="tabpanel" aria-labelledby="tab-scenario" hidden>
+    <div class="section-head">
+      <h2>상황별 템플릿</h2>
+      <span class="hint">한국어 · English · O'zbekcha</span>
+    </div>
+    <div class="scen-list" id="scen-list" role="group" aria-label="상황 선택"></div>
+    <div class="segmented" role="group" aria-label="말투 선택">
+      <button type="button" data-tone="formal" aria-pressed="true">격식</button>
+      <button type="button" data-tone="soft" aria-pressed="false">부드러운 존댓말</button>
+    </div>
+    <article class="scen-card">
+      <p class="scen-ko" id="scen-ko"></p>
+      <div class="lang"><span class="lang-label">EN</span><p id="scen-en"></p></div>
+      <div class="lang"><span class="lang-label">UZ</span><p id="scen-uz"></p></div>
+      <div class="card-foot" style="margin-top:12px">
+        <button class="ghost" type="button" id="scen-speak">🔊 듣기</button>
+        <button class="ghost" type="button" id="scen-copy">📋 복사</button>
+      </div>
+    </article>
+  </section>
+
+  <!-- 03 언어학 분석 -->
+  <section class="panel" id="panel-analyze" role="tabpanel" aria-labelledby="tab-analyze" hidden>
+    <div class="section-head">
+      <h2>언어학 분석</h2>
+      <span class="hint">3체계 · 형태소 태그</span>
+    </div>
+    <div class="sys-grid">
+      <div class="sys">
+        <h3>주체 높임법</h3>
+        <p>문장의 주어가 높일 대상일 때, 서술어에 선어말어미 <b>-(으)시-</b>를 넣고 주격조사를 <b>께서</b>로 바꿉니다.</p>
+        <div class="ex">교수님께서 오셨습니다</div>
+      </div>
+      <div class="sys mark">
+        <h3>객체 높임법</h3>
+        <p>목적어·부사어가 높일 대상일 때, 서술어를 겸양 어휘로 바꿉니다. 주다→<b>드리다</b>, 묻다→<b>여쭈다</b>, 보다→<b>뵙다</b>.</p>
+        <div class="ex">교수님께 여쭈었습니다</div>
+      </div>
+      <div class="sys">
+        <h3>상대 높임법</h3>
+        <p>듣는 사람에 따라 문장을 맺는 종결어미의 등급을 고릅니다. 같은 뜻도 <b>먹어 / 먹어요 / 먹습니다</b>로 갈라집니다.</p>
+        <div class="ex">해체 · 해요체 · 하십시오체</div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>내 문장 분석</h2>
+      <span class="hint" id="anaHint">-</span>
+    </div>
+    <div class="card" id="anaCard">
+      <p class="out" id="anaSentence" style="font-size:17px"></p>
+      <div class="tokline" id="anaTokens"></div>
+      <div id="anaRules" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- 04 퀴즈 -->
+  <section class="panel" id="panel-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+    <div class="section-head">
+      <h2>30초 높임법 퀴즈</h2>
+      <span class="hint">5문항</span>
+    </div>
+    <div class="quiz-top">
+      <span class="quiz-progress" id="quizProgress">Q1 / 5</span>
+      <span class="quiz-score" id="quizScore">0점</span>
+    </div>
+    <p class="q" id="quizQ"></p>
+    <div class="opts" id="quizOpts"></div>
+    <div id="quizFeedback"></div>
+    <div id="quizEnd"></div>
+  </section>
+
+  <footer>
+    <span>K-POLITE LAB · 인공지능과 컴퓨팅 기말 프로젝트</span>
+    <span>HTML5 · CSS3 · Vanilla JS</span>
+  </footer>
+</div>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   K-Polite Lab — 한국어 높임법 변환 엔진 (규칙 기반)
+   어절 분석 → 서술어 활용 재구성 → 어휘·조사 치환
+   외부 의존 없음 (순수 바닐라 JS)
+   ============================================================ */
+(function (root) {
+  'use strict';
+
+  /* ---------- 1. 한글 음절 분해 / 조합 ---------- */
+  function dec(ch) {
+    if (!ch) return null;
+    var code = ch.charCodeAt(0) - 0xAC00;
+    if (code < 0 || code > 11171) return null;
+    return { cho: Math.floor(code / 588), jung: Math.floor((code % 588) / 28), jong: code % 28 };
+  }
+  function enc(cho, jung, jong) { return String.fromCharCode(0xAC00 + (cho * 21 + jung) * 28 + jong); }
+  function hasJong(s) { var p = dec(s.slice(-1)); return p ? p.jong !== 0 : false; }
+  function endsWithSi(s) { return s.slice(-1) === '시'; }
+  function vowelIsA(p) { return p.jung === 0 || p.jung === 8; } // ㅏ, ㅗ → 아
+
+  // 모음 축약표: '어간 끝 모음-어미 모음' → 결과 모음
+  var MERGE = {
+    '0-0': 0, '1-0': 1, '8-0': 9, '0-4': 0, '2-4': 6, '4-4': 4, '5-4': 5,
+    '6-4': 6, '11-4': 10, '13-4': 14, '16-4': 16, '18-4': 4, '20-4': 6
+  };
+  function mergeVowel(stem, v) { // v: 0=ㅏ, 4=ㅓ
+    var p = dec(stem.slice(-1));
+    if (!p || p.jong !== 0) return stem + (v === 0 ? '아' : '어');
+    if (p.cho === 18 && p.jung === 0) return stem.slice(0, -1) + enc(18, 1, 0); // 하 + 아 → 해
+    var key = p.jung + '-' + v;
+    if (MERGE[key] !== undefined) return stem.slice(0, -1) + enc(p.cho, MERGE[key], 0);
+    return stem.slice(0, -1) + enc(p.cho, v, 0);
+  }
+
+  /* ---------- 2. 불규칙 어간 ---------- */
+  function stemFor(entry, mode) { // mode 'si'
+    var s = entry.stem, p = dec(s.slice(-1));
+    if (!p) return s;
+    if (entry.irr === 'ㄷ' && p.jong === 7) return s.slice(0, -1) + enc(p.cho, p.jung, 8);
+    if (mode === 'si' && p.jong === 8) return s.slice(0, -1) + enc(p.cho, p.jung, 0); // 살+시 → 사시
+    return s;
+  }
+
+  function attachVowel(stem, irr) { // 어간 + 아/어
+    var p = dec(stem.slice(-1));
+    if (!p) return stem;
+    if (irr === 'ㅅ' && p.jong === 19)
+      return stem.slice(0, -1) + enc(p.cho, p.jung, 0) + (vowelIsA(p) ? '아' : '어');
+    if (irr === '르' && p.cho === 5 && p.jung === 18 && p.jong === 0) {
+      var prev = dec(stem.slice(-2, -1));
+      if (prev) return stem.slice(0, -2) + enc(prev.cho, prev.jung, 8) + enc(5, vowelIsA(prev) ? 0 : 4, 0);
+    }
+    if (irr === 'ㅂ' && p.jong === 17) {
+      var base = stem.slice(0, -1) + enc(p.cho, p.jung, 0) + '우';
+      return mergeVowel(base, vowelIsA(p) ? 0 : 4);
+    }
+    if (irr === 'ㅎ' && p.jong === 27) {
+      var j = p.jung === 0 ? 1 : (p.jung === 8 ? 10 : p.jung);
+      return stem.slice(0, -1) + enc(p.cho, j, 0);
+    }
+    if (irr === 'ㅡ' && p.jung === 18 && p.jong === 0) {
+      var prev2 = dec(stem.slice(-2, -1));
+      var a = prev2 ? vowelIsA(prev2) : false;
+      return stem.slice(0, -1) + enc(p.cho, a ? 0 : 4, 0);
+    }
+    return mergeVowel(stem, vowelIsA(p) ? 0 : 4);
+  }
+
+  function attachPast(stem, irr) { // 어간 + 았/었
+    var p = dec(stem.slice(-1));
+    if (!p) return stem;
+    var melts = (irr === 'ㅂ' || irr === 'ㅎ' || irr === 'ㅡ' || irr === '르');
+    if (p.jong !== 0 && !melts) return stem + (vowelIsA(p) ? '았' : '었');
+    var v = attachVowel(stem, irr);
+    var q = dec(v.slice(-1));
+    if (!q || q.jong !== 0) return v;
+    return v.slice(0, -1) + enc(q.cho, q.jung, 20); // + ㅆ
+  }
+
+  function addSi(stem) { return hasJong(stem) ? stem + '으시' : stem + '시'; }
+  function attachB(stem, rest) { // ㅂ니다 / ㅂ니까 / ㅂ시다
+    var p = dec(stem.slice(-1));
+    if (p && p.jong === 0) return stem.slice(0, -1) + enc(p.cho, p.jung, 17) + rest;
+    return stem + '습' + rest;
+  }
+  function euseyo(stem) { // -(으)세요
+    if (endsWithSi(stem)) return stem.slice(0, -1) + '세요';
+    return hasJong(stem) ? stem + '으세요' : stem + '세요';
+  }
+  function sipsio(stem) { // -(으)십시오
+    if (endsWithSi(stem)) return stem.slice(0, -1) + '십시오';
+    return hasJong(stem) ? stem + '으십시오' : stem + '십시오';
+  }
+  function psida(stem) { // -(으)ㅂ시다
+    if (hasJong(stem)) return stem + '읍시다';
+    return attachB(stem, '시다');
+  }
+  function attachL(stem) { // -(으)ㄹ
+    var p = dec(stem.slice(-1));
+    if (!p) return stem + '을';
+    if (p.jong === 0) return stem.slice(0, -1) + enc(p.cho, p.jung, 8);
+    if (p.jong === 8) return stem; // 이미 ㄹ
+    return stem + '을';
+  }
+
+  /* ---------- 3. 어휘 사전 ---------- */
+  var LEX = [
+    { key: '하다', stem: '하', kind: 'V' },
+    { key: '가다', stem: '가', kind: 'V' },
+    { key: '오다', stem: '오', kind: 'V', hon: '오시' },
+    { key: '먹다', stem: '먹', kind: 'V', hon: '드시' },
+    { key: '마시다', stem: '마시', kind: 'V', hon: '드시' },
+    { key: '자다', stem: '자', kind: 'V', hon: '주무시' },
+    { key: '있다', stem: '있', kind: 'V', hon: '계시' },
+    { key: '없다', stem: '없', kind: 'A', hon: '안 계시' },
+    { key: '계시다', stem: '계시', kind: 'V' },
+    { key: '드시다', stem: '드시', kind: 'V' },
+    { key: '주무시다', stem: '주무시', kind: 'V' },
+    { key: '주다', stem: '주', kind: 'V', hum: '드리' },
+    { key: '드리다', stem: '드리', kind: 'V' },
+    { key: '받다', stem: '받', kind: 'V' },
+    { key: '보다', stem: '보', kind: 'V', hum: '뵙' },
+    { key: '뵙다', stem: '뵙', kind: 'V' },
+    { key: '만나다', stem: '만나', kind: 'V' },
+    { key: '묻다', stem: '묻', kind: 'V', irr: 'ㄷ', hum: '여쭈' },
+    { key: '여쭈다', stem: '여쭈', kind: 'V' },
+    { key: '물어보다', stem: '물어보', kind: 'V', hum: '여쭤보' },
+    { key: '여쭤보다', stem: '여쭤보', kind: 'V' },
+    { key: '말하다', stem: '말하', kind: 'V', hon: '말씀하시', hum: '말씀드리' },
+    { key: '말씀하다', stem: '말씀하', kind: 'V' },
+    { key: '이야기하다', stem: '이야기하', kind: 'V' },
+    { key: '듣다', stem: '듣', kind: 'V', irr: 'ㄷ' },
+    { key: '읽다', stem: '읽', kind: 'V' },
+    { key: '쓰다', stem: '쓰', kind: 'V', irr: 'ㅡ' },
+    { key: '배우다', stem: '배우', kind: 'V' },
+    { key: '가르치다', stem: '가르치', kind: 'V' },
+    { key: '공부하다', stem: '공부하', kind: 'V' },
+    { key: '준비하다', stem: '준비하', kind: 'V' },
+    { key: '시작하다', stem: '시작하', kind: 'V' },
+    { key: '끝나다', stem: '끝나', kind: 'V' },
+    { key: '끝내다', stem: '끝내', kind: 'V' },
+    { key: '좋다', stem: '좋', kind: 'A' },
+    { key: '싫다', stem: '싫', kind: 'A' },
+    { key: '바쁘다', stem: '바쁘', kind: 'A', irr: 'ㅡ' },
+    { key: '괜찮다', stem: '괜찮', kind: 'A' },
+    { key: '아프다', stem: '아프', kind: 'A', hon: '편찮으시' },
+    { key: '크다', stem: '크', kind: 'A', irr: 'ㅡ' },
+    { key: '작다', stem: '작', kind: 'A' },
+    { key: '많다', stem: '많', kind: 'A' },
+    { key: '적다', stem: '적', kind: 'A' },
+    { key: '재미있다', stem: '재미있', kind: 'A' },
+    { key: '맛있다', stem: '맛있', kind: 'A' },
+    { key: '예쁘다', stem: '예쁘', kind: 'A', irr: 'ㅡ' },
+    { key: '어렵다', stem: '어렵', kind: 'A', irr: 'ㅂ' },
+    { key: '쉽다', stem: '쉽', kind: 'A', irr: 'ㅂ' },
+    { key: '같다', stem: '같', kind: 'A' },
+    { key: '다르다', stem: '다르', kind: 'A', irr: '르' },
+    { key: '모르다', stem: '모르', kind: 'V', irr: '르' },
+    { key: '알다', stem: '알', kind: 'V' },
+    { key: '살다', stem: '살', kind: 'V' },
+    { key: '죽다', stem: '죽', kind: 'V', hon: '돌아가시' },
+    { key: '웃다', stem: '웃', kind: 'V' },
+    { key: '울다', stem: '울', kind: 'V' },
+    { key: '앉다', stem: '앉', kind: 'V' },
+    { key: '일어나다', stem: '일어나', kind: 'V' },
+    { key: '기다리다', stem: '기다리', kind: 'V' },
+    { key: '열다', stem: '열', kind: 'V' },
+    { key: '닫다', stem: '닫', kind: 'V' },
+    { key: '사다', stem: '사', kind: 'V' },
+    { key: '팔다', stem: '팔', kind: 'V' },
+    { key: '사랑하다', stem: '사랑하', kind: 'V' },
+    { key: '생각하다', stem: '생각하', kind: 'V' },
+    { key: '전화하다', stem: '전화하', kind: 'V' },
+    { key: '연락하다', stem: '연락하', kind: 'V' },
+    { key: '도와주다', stem: '도와주', kind: 'V' },
+    { key: '알려주다', stem: '알려주', kind: 'V' },
+    { key: '가르쳐주다', stem: '가르쳐주', kind: 'V' },
+    { key: '빌려주다', stem: '빌려주', kind: 'V' },
+    { key: '해주다', stem: '해주', kind: 'V' },
+    { key: '보내다', stem: '보내', kind: 'V' },
+    { key: '만들다', stem: '만들', kind: 'V' },
+    { key: '되다', stem: '되', kind: 'V' },
+    { key: '아니다', stem: '아니', kind: 'A' },
+    { key: '이다', stem: '이', kind: 'C' },
+    { key: '춥다', stem: '춥', kind: 'A', irr: 'ㅂ' },
+    { key: '덥다', stem: '덥', kind: 'A', irr: 'ㅂ' },
+    { key: '어떻다', stem: '어떻', kind: 'A', irr: 'ㅎ' },
+    { key: '그렇다', stem: '그렇', kind: 'A', irr: 'ㅎ' },
+    { key: '이렇다', stem: '이렇', kind: 'A', irr: 'ㅎ' },
+    { key: '저렇다', stem: '저렇', kind: 'A', irr: 'ㅎ' },
+    { key: '걷다', stem: '걷', kind: 'V', irr: 'ㄷ' },
+    { key: '깨닫다', stem: '깨닫', kind: 'V', irr: 'ㄷ' },
+    { key: '힘들다', stem: '힘들', kind: 'A' },
+    { key: '졸리다', stem: '졸리', kind: 'A' },
+    { key: '배고프다', stem: '배고프', kind: 'A', irr: 'ㅡ' },
+    { key: '피곤하다', stem: '피곤하', kind: 'A' },
+    { key: '들어가다', stem: '들어가', kind: 'V' },
+    { key: '들어오다', stem: '들어오', kind: 'V', hon: '들어오시' },
+    { key: '나가다', stem: '나가', kind: 'V' },
+    { key: '나오다', stem: '나오', kind: 'V', hon: '나오시' },
+    { key: '내다', stem: '내', kind: 'V' },
+    { key: '시키다', stem: '시키', kind: 'V' },
+    { key: '배달하다', stem: '배달하', kind: 'V' },
+    { key: '주문하다', stem: '주문하', kind: 'V' }
+  ];
+  var LEXMAP = {};
+  LEX.forEach(function (e) { if (!LEXMAP[e.key]) LEXMAP[e.key] = e; });
+
+  var REQUEST_VERBS = { '도와주다': 1, '알려주다': 1, '가르쳐주다': 1, '빌려주다': 1, '해주다': 1, '주다': 1, '기다리다': 1, '보내다': 1, '만들다': 1 };
+
+  var PERSON_PREDICATES = {
+    '먹다': 1, '마시다': 1, '자다': 1, '오다': 1, '가다': 1, '하다': 1, '드시다': 1, '주무시다': 1,
+    '좋다': 1, '괜찮다': 1, '바쁘다': 1, '아프다': 1, '배우다': 1, '읽다': 1, '보다': 1, '알다': 1,
+    '모르다': 1, '공부하다': 1, '살다': 1, '만나다': 1, '기다리다': 1, '앉다': 1, '웃다': 1, '울다': 1,
+    '듣다': 1, '쓰다': 1, '사다': 1, '주다': 1, '도와주다': 1, '준비하다': 1, '시작하다': 1, '끝나다': 1,
+    '피곤하다': 1, '졸리다': 1, '힘들다': 1, '들어오다': 1, '나오다': 1, '이야기하다': 1, '전화하다': 1,
+    '만들다': 1, '가르치다': 1, '알려주다': 1, '싫다': 1, '재미있다': 1, '배고프다': 1, '연락하다': 1
+  };
+
+  /* ---------- 4. 활용형 생성 ---------- */
+  function copulaForm(nounEndVowel, tense, level, type) {
+    if (level === 'hapsio') return type === 'quest' ? '입니까' : '입니다';
+    if (level === 'haeyo') return nounEndVowel ? '예요' : '이에요';
+    return nounEndVowel ? '야' : '이야';
+  }
+
+  function conjugate(entry, o) {
+    // o: {tense, type, level, si, hum}
+    if (entry.kind === 'C') return null;
+    if (entry.key === '아니다') {
+      if (o.level === 'hapsio') return o.type === 'quest' ? '아닙니까' : '아닙니다';
+      if (o.level === 'haeyo') return '아니에요';
+      return '아니야';
+    }
+    var pre = entry.stem, usedHon = false, irr = entry.irr;
+    if (o.hum && entry.hum) { pre = entry.hum; usedHon = true; irr = null; }
+    else if (o.si && entry.hon) { pre = entry.hon; usedHon = true; irr = null; }
+    else if (o.si) { pre = addSi(stemFor(entry, 'si')); usedHon = true; irr = null; }
+
+    var tense = o.tense, type = o.type;
+    if (type === 'imp' && tense !== 'pres') { tense = 'pres'; }
+
+    if (tense === 'past' || tense === 'fut') {
+      pre = (tense === 'past') ? attachPast(pre, irr) : pre + '겠';
+      if (o.level === 'hapsio') {
+        if (type === 'quest') return pre + '습니까';
+        if (type === 'imp') return pre + '십시오';
+        if (type === 'sugg') return psida(pre);
+        return pre + '습니다';
+      }
+      if (o.level === 'haeyo') return pre + (type === 'imp' ? '세요' : '어요');
+      return pre + (type === 'sugg' ? '자' : '어');
+    }
+
+    // 현재
+    if (type === 'imp') {
+      if (o.level === 'hapsio') return sipsio(pre);
+      if (o.level === 'haeyo') return euseyo(pre);
+      return attachVowel(pre, irr);
+    }
+    if (type === 'sugg') {
+      if (o.level === 'hapsio') return psida(pre);
+      if (o.level === 'haeyo') return attachVowel(pre, irr) + '요';
+      return pre + '자';
+    }
+    if (o.level === 'hapsio') return attachB(pre, type === 'quest' ? '니까' : '니다');
+    if (o.level === 'haeyo') {
+      if (usedHon && (type === 'quest' || type === 'decl')) return euseyo(pre);
+      return attachVowel(pre, irr) + '요';
+    }
+    return attachVowel(pre, irr);
+  }
+
+  var FORMS = {};
+  (function buildForms() {
+    var levels = ['hae', 'haeyo', 'hapsio'];
+    var types = ['decl', 'quest', 'imp', 'sugg'];
+    var tenses = ['pres', 'past', 'fut'];
+    LEX.forEach(function (entry) {
+      if (entry.kind === 'C' || entry.key === '아니다') return;
+      levels.forEach(function (level) {
+        types.forEach(function (type) {
+          tenses.forEach(function (tense) {
+            if (type === 'imp' && tense !== 'pres') return;
+            [false, true].forEach(function (si) {
+              var f;
+              try { f = conjugate(entry, { tense: tense, type: type, level: level, si: si }); } catch (e) { return; }
+              if (!f) return;
+              var arr = (FORMS[f] = FORMS[f] || []);
+              var dup = arr.some(function (a) { return a.lemma === entry.key && a.tense === tense && a.level === level && a.type === type; });
+              if (!dup) arr.push({ lemma: entry.key, tense: tense, level: level, type: type, kind: entry.kind, si: si });
+            });
+          });
+        });
+      });
+    });
+  })();
+
+  /* ---------- 5. 어절 분석 ---------- */
+  var PUNCT = /[.?!,~…\u3002\uFF01\uFF1F]+$/;
+  var COPULA_END = [
+    { re: /(입니다)$/, type: 'decl', tense: 'pres' },
+    { re: /(입니까)$/, type: 'quest', tense: 'pres' },
+    { re: /(이에요)$/, type: 'decl', tense: 'pres' },
+    { re: /(예요)$/, type: 'decl', tense: 'pres' },
+    { re: /(이야)$/, type: 'decl', tense: 'pres' },
+    { re: /(이었습니다)$/, type: 'decl', tense: 'past' },
+    { re: /(이었어요)$/, type: 'decl', tense: 'past' },
+    { re: /(이었어)$/, type: 'decl', tense: 'past' },
+    { re: /(야)$/, type: 'decl', tense: 'pres', bare: true }
+  ];
+  var FALLBACK_ENDINGS = [
+    { re: /(으십시오)$/, level: 'hapsio', type: 'imp', tense: 'pres' },
+    { re: /(십시오)$/, level: 'hapsio', type: 'imp', tense: 'pres' },
+    { re: /(으세요)$/, level: 'haeyo', type: 'imp', tense: 'pres' },
+    { re: /(세요)$/, level: 'haeyo', type: 'imp', tense: 'pres' },
+    { re: /(었습니다|았습니다)$/, level: 'hapsio', type: 'decl', tense: 'past' },
+    { re: /(었습니까|았습니까)$/, level: 'hapsio', type: 'quest', tense: 'past' },
+    { re: /(습니다)$/, level: 'hapsio', type: 'decl', tense: 'pres' },
+    { re: /(습니까)$/, level: 'hapsio', type: 'quest', tense: 'pres' },
+    { re: /(었어요|았어요)$/, level: 'haeyo', type: 'decl', tense: 'past' },
+    { re: /(었어|았어)$/, level: 'hae', type: 'decl', tense: 'past' },
+    { re: /(지요|죠)$/, level: 'haeyo', type: 'decl', tense: 'pres' },
+    { re: /(네요|군요)$/, level: 'haeyo', type: 'decl', tense: 'pres' },
+    { re: /(는데요|은데요)$/, level: 'haeyo', type: 'decl', tense: 'pres' },
+    { re: /(나요|ㄴ가요|을까요|ㄹ까요)$/, level: 'haeyo', type: 'quest', tense: 'pres' },
+    { re: /(어요|아요|여요)$/, level: 'haeyo', type: 'decl', tense: 'pres' },
+    { re: /(어|아)$/, level: 'hae', type: 'decl', tense: 'pres' },
+    { re: /(자)$/, level: 'hae', type: 'sugg', tense: 'pres' }
+  ];
+  var LRAE = /(으실래요|실래요|을래요|ㄹ래요|으실래|실래|을래|ㄹ래)$/;
+  var LGE = /(으실게요|실게요|을게요|ㄹ게요|을게|ㄹ게)$/;
+
+  function splitPunct(word) {
+    var m = word.match(/^(.*?)([.?!,~…]*)$/);
+    return { core: m[1], punct: m[2] };
+  }
+
+  function analyzeWord(word) {
+    var sp = splitPunct(word);
+    var core = sp.core;
+
+    var cands = FORMS[core];
+    if (cands && cands.length) {
+      return { core: core, punct: sp.punct, lemma: cands[0].lemma, kind: cands[0].kind, cands: cands };
+    }
+
+    // (1) 계사: 명사 + 입니다 / 예요 / 이야
+    for (var c = 0; c < COPULA_END.length; c++) {
+      var ce = COPULA_END[c];
+      if (ce.re.test(core) && core.length > 1) {
+        var noun = core.replace(ce.re, '');
+        if (noun.length >= 1 && dec(noun.slice(-1))) {
+          return { core: core, punct: sp.punct, copula: true, noun: noun, tense: ce.tense, type: ce.type, cands: [] };
+        }
+      }
+    }
+
+    // (2) ㅂ니다 / ㅂ니까 (받침 ㅂ 으로 합쳐진 형태)
+    if (/(니다|니까)$/.test(core) && core.length >= 2) {
+      var before = dec(core.slice(-3, -2));
+      if (before && before.jong === 17) {
+        var stem = core.slice(0, -3) + enc(before.cho, before.jung, 0);
+        return { core: core, punct: sp.punct, guess: true, stemGuess: stem, tense: 'pres', type: /니까$/.test(core) ? 'quest' : 'decl', cands: [] };
+      }
+    }
+
+    // (3) -(으)ㄹ래 / -(으)ㄹ게
+    if (/(을래요|을래|래요|래)$/.test(core)) {
+      var st1 = stripL(core.replace(/(을래요|을래|래요|래)$/, ''));
+      if (st1) return { core: core, punct: sp.punct, guess: true, special: 'lrae', stemGuess: st1, tense: 'pres', type: 'quest', cands: [] };
+    }
+    if (/(을게요|을게|게요|게)$/.test(core)) {
+      var st2 = stripL(core.replace(/(을게요|을게|게요|게)$/, ''));
+      if (st2) return { core: core, punct: sp.punct, guess: true, special: 'lge', stemGuess: st2, tense: 'pres', type: 'decl', cands: [] };
+    }
+
+    // (4) 사전형 / -는다 / -ㄴ다
+    if (/다$/.test(core)) {
+      var base = core.slice(0, -1);
+      var key1 = base + '다';
+      var key2 = base.replace(/는$/, '') + '다';
+      if (LEXMAP[key1]) return { core: core, punct: sp.punct, lemma: key1, kind: LEXMAP[key1].kind, cands: [{ lemma: key1, tense: 'pres', level: 'hae', type: 'decl' }] };
+      if (LEXMAP[key2]) return { core: core, punct: sp.punct, lemma: key2, kind: LEXMAP[key2].kind, cands: [{ lemma: key2, tense: 'pres', level: 'hae', type: 'decl' }] };
+    }
+
+    // (5) 어미 되짚기
+    for (var i = 0; i < FALLBACK_ENDINGS.length; i++) {
+      var e = FALLBACK_ENDINGS[i];
+      if (e.re.test(core)) {
+        var st = core.replace(e.re, '');
+        if (st.length >= 1 && dec(st.slice(-1))) {
+          return { core: core, punct: sp.punct, guess: true, stemGuess: st, tense: e.tense, type: e.type, cands: [] };
+        }
+      }
+    }
+    return { core: core, punct: sp.punct, lemma: null, kind: null, cands: [] };
+  }
+
+  function stripL(st) {
+    if (!st) return null;
+    var p = dec(st.slice(-1));
+    if (!p) return null;
+    if (p.jong === 8) return st.slice(0, -1) + enc(p.cho, p.jung, 0); // ㄹ 받침 제거
+    if (p.jong === 0) return st;
+    if (p.jong === 17) return st; // -읍시다 계열 아님
+    return st;
+  }
+  function recoverStem(core, re) {
+    var st = core.replace(re, '');
+    // 'ㄹ래요' 처럼 ㄹ 이 받침으로 붙은 경우 → 받침 제거
+    var p = dec(st.slice(-1));
+    if (p && p.jong === 8 && /래|게/.test(core.slice(-2))) return st.slice(0, -1) + enc(p.cho, p.jung, 0);
+    return st;
+  }
+
+  function chooseAnalysis(a, question) {
+    if (a.copula) return { copula: true, noun: a.noun, tense: a.tense, type: question && a.type === 'decl' ? 'quest' : a.type };
+    if (a.cands && a.cands.length) {
+      var order = { past: 0, pres: 1, fut: 2 };
+      var best = a.cands.slice().sort(function (x, y) { return order[x.tense] - order[y.tense]; })[0];
+      var same = a.cands.filter(function (x) { return x.tense === best.tense; });
+      var decl = same.filter(function (x) { return x.type === 'decl'; })[0];
+      var quest = same.filter(function (x) { return x.type === 'quest'; })[0];
+      var imp = same.filter(function (x) { return x.type === 'imp'; })[0];
+      var sugg = same.filter(function (x) { return x.type === 'sugg'; })[0];
+      var type = 'decl';
+      if (sugg && !decl) type = 'sugg';
+      if (imp && (REQUEST_VERBS[a.lemma] || !decl) && !question) type = 'imp';
+      if (question) type = 'quest';
+      return { lemma: a.lemma, kind: a.kind, tense: best.tense, type: type };
+    }
+    if (a.guess) return { lemma: null, kind: 'V', guess: true, special: a.special, stemGuess: a.stemGuess, tense: a.tense, type: question ? 'quest' : a.type };
+    return null;
+  }
+
+  /* ---------- 6. 높임 요소 ---------- */
+  var HONOR_NOUN = /(님|어머니|아버지|부모님|할머니|할아버지|어르신|어른|교수|선생|원장|사장|팀장|대표|선배)/;
+  var INANIM = /(수업|시간|날씨|숙제|과제|시험|밥|커피|버스|지하철|학교|도서관|발표|수강신청|요즘|오늘|내일|음식|책|공부)/;
+
+  var LEX_UP = [
+    { from: '밥', to: '진지', note: '밥 → 진지' },
+    { from: '이름', to: '성함', note: '이름 → 성함' },
+    { from: '나이', to: '연세', note: '나이 → 연세' },
+    { from: '집', to: '댁', note: '집 → 댁' },
+    { from: '말', to: '말씀', note: '말 → 말씀' },
+    { from: '생일', to: '생신', note: '생일 → 생신' }
+  ];
+
+  function nounUpgrade(tok) {
+    var m = tok.match(/^([가-힣]+?)(을|를|이|가|은|는|도|만|에게|한테|께|의|과|와|으로|로|에)?$/);
+    if (!m) return null;
+    var noun = m[1], josa = m[2] || '';
+    for (var i = 0; i < LEX_UP.length; i++) {
+      if (noun === LEX_UP[i].from) return { text: LEX_UP[i].to + josa, note: LEX_UP[i].note };
+    }
+    return null;
+  }
+  function pronounUp(tok) {
+    var map = [[/^나$/, '저'], [/^내$/, '제'], [/^내가$/, '제가'], [/^나를$/, '저를'], [/^나에게$/, '저에게'], [/^나도$/, '저도'], [/^나는$/, '저는'], [/^우리$/, '저희'], [/^우리가$/, '저희가'], [/^우리는$/, '저희는'], [/^우리의$/, '저희의']];
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(tok)) return tok.replace(map[i][0], map[i][1]);
+    return null;
+  }
+  function pronounDown(tok) {
+    var map = [[/^저$/, '나'], [/^제$/, '내'], [/^제가$/, '내가'], [/^저를$/, '나를'], [/^저에게$/, '나에게'], [/^저도$/, '나도'], [/^저는$/, '나는'], [/^저희$/, '우리'], [/^저희가$/, '우리가'], [/^저희는$/, '우리는'], [/^저희의$/, '우리의']];
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(tok)) return tok.replace(map[i][0], map[i][1]);
+    return null;
+  }
+  function subjectParticle(tok) {
+    var m = tok.match(/^([가-힣]+?)(이|가|은|는)(.*)$/);
+    if (!m || !HONOR_NOUN.test(m[1])) return null;
+    var josa = (m[2] === '이' || m[2] === '가') ? '께서' : '께서는';
+    return m[1] + josa + m[3];
+  }
+
+  /* ---------- 7. 문장 변환 ---------- */
+  var LEVELS = [
+    { id: 'hae', name: '해체', sub: '반말', desc: '친구·동급' },
+    { id: 'haeyo', name: '해요체', sub: '일상 존댓말', desc: '아는 어른' },
+    { id: 'hapsio', name: '하십시오체', sub: '격식', desc: '교수님·공식' }
+  ];
+
+  function findPredicate(tokens, question) {
+    for (var i = tokens.length - 1; i >= 0 && i >= tokens.length - 3; i--) {
+      var a = analyzeWord(tokens[i]);
+      // 사전·활용형에 없는 추정은 문장 마지막 어절에서만 허용 (명사 오인 방지)
+      if (a.guess && i !== tokens.length - 1) continue;
+      var chosen = chooseAnalysis(a, question);
+      if (chosen) return { index: i, a: a, analysis: chosen, punct: a.punct, core: a.core };
+    }
+    return null;
+  }
+
+  function renderPredicate(pred, levelId, elevate, humble) {
+    var a = pred.analysis;
+    if (a.copula) {
+      var last = a.noun.slice(-1);
+      var p = dec(last);
+      var vowelEnd = p ? p.jong === 0 : false;
+      var noun = a.noun;
+      if (noun === '거' && levelId === 'hapsio') noun = '것';
+      return noun + copulaForm(vowelEnd, a.tense, levelId, a.type);
+    }
+    if (a.special === 'lrae' && a.stemGuess) return lraeForm(a.stemGuess, levelId, elevate, a.lemma);
+    if (a.special === 'lge' && a.stemGuess) return lgeForm(a.stemGuess, levelId, elevate, a.lemma);
+    if (a.lemma) {
+      var entry = LEXMAP[a.lemma];
+      return conjugate(entry, { tense: a.tense, type: a.type, level: levelId, si: elevate, hum: humble });
+    }
+    return guessRender(a, levelId, elevate);
+  }
+
+  function preWithHon(stem, lemma, elevate) {
+    var entry = lemma ? LEXMAP[lemma] : null;
+    if (!elevate) return stem;
+    if (entry && entry.hon) return entry.hon;
+    if (endsWithSi(stem)) return stem;
+    return addSi(stemFor(entry || { stem: stem, irr: null }, 'si'));
+  }
+  function lraeForm(stem, levelId, elevate, lemma) {
+    var pre = preWithHon(stem, lemma, elevate);
+    if (levelId === 'hapsio') return pre + '겠습니까';
+    return attachL(pre) + (levelId === 'haeyo' ? '래요' : '래');
+  }
+  function lgeForm(stem, levelId, elevate, lemma) {
+    var pre = preWithHon(stem, lemma, elevate);
+    if (levelId === 'hapsio') return pre + '겠습니다';
+    return attachL(pre) + (levelId === 'haeyo' ? '게요' : '게');
+  }
+
+  function guessRender(a, levelId, elevate) {
+    var stem = a.stemGuess || '';
+    var irr = null;
+    var pre = stem;
+    if (elevate) pre = addSi(stemFor({ stem: stem, irr: null }, 'si'));
+    if (a.tense === 'past') {
+      pre = attachPast(pre, irr);
+      if (levelId === 'hapsio') return pre + (a.type === 'quest' ? '습니까' : '습니다');
+      if (levelId === 'haeyo') return pre + '어요';
+      return pre + '어';
+    }
+    if (a.type === 'imp') {
+      if (levelId === 'hapsio') return sipsio(pre);
+      if (levelId === 'haeyo') return euseyo(pre);
+      return attachVowel(pre, irr);
+    }
+    if (a.type === 'sugg') {
+      if (levelId === 'hapsio') return psida(pre);
+      if (levelId === 'haeyo') return attachVowel(pre, irr) + '요';
+      return pre + '자';
+    }
+    if (levelId === 'hapsio') return attachB(pre, a.type === 'quest' ? '니까' : '니다');
+    if (levelId === 'haeyo') return attachVowel(pre, irr) + '요';
+    return attachVowel(pre, irr);
+  }
+
+  var IDIOMS = {
+    '이름이 뭐야?': { hae: '이름이 뭐야?', haeyo: '이름이 뭐예요?', hapsio: '성함이 어떻게 되십니까?' },
+    '이름이 뭐야': { hae: '이름이 뭐야', haeyo: '이름이 뭐예요', hapsio: '성함이 어떻게 되십니까' },
+    '안녕': { hae: '안녕', haeyo: '안녕하세요', hapsio: '안녕하십니까' },
+    '고마워': { hae: '고마워', haeyo: '고마워요', hapsio: '감사합니다' },
+    '미안해': { hae: '미안해', haeyo: '미안해요', hapsio: '죄송합니다' },
+    '배고파': { hae: '배고파', haeyo: '배고파요', hapsio: '배가 고픕니다' },
+    '뭐야': { hae: '뭐야', haeyo: '뭐예요', hapsio: '무엇입니까' },
+    '뭐야?': { hae: '뭐야?', haeyo: '뭐예요?', hapsio: '무엇입니까?' },
+    '안녕하세요': { hae: '안녕', haeyo: '안녕하세요', hapsio: '안녕하십니까' },
+    '안녕하세요?': { hae: '안녕?', haeyo: '안녕하세요?', hapsio: '안녕하십니까?' },
+    '안녕하십니까': { hae: '안녕', haeyo: '안녕하세요', hapsio: '안녕하십니까' },
+    '안녕하십니까?': { hae: '안녕?', haeyo: '안녕하세요?', hapsio: '안녕하십니까?' },
+    '감사합니다': { hae: '고마워', haeyo: '감사해요', hapsio: '감사합니다' },
+    '고맙습니다': { hae: '고마워', haeyo: '고마워요', hapsio: '감사합니다' },
+    '죄송합니다': { hae: '미안해', haeyo: '죄송해요', hapsio: '죄송합니다' },
+    '실례합니다': { hae: '실례해', haeyo: '실례해요', hapsio: '실례합니다' },
+    '반갑습니다': { hae: '반가워', haeyo: '반가워요', hapsio: '반갑습니다' }
+  };
+
+  function transform(input) {
+    var raw = String(input || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return { input: '', levels: [], tokens: [], rules: [], empty: true };
+    var question = /\?/.test(raw);
+    var tokens = raw.split(' ');
+    var idiom = IDIOMS[raw], idiomHead = '';
+    if (!idiom && tokens.length > 1) {
+      var lastTok = tokens[tokens.length - 1];
+      if (IDIOMS[lastTok]) { idiom = IDIOMS[lastTok]; idiomHead = tokens.slice(0, -1).join(' ') + ' '; }
+    }
+    var pred = findPredicate(tokens, question);
+    var results = [], allRules = [];
+
+    LEVELS.forEach(function (lv) {
+      if (idiom) {
+        results.push({ id: lv.id, name: lv.name, sub: lv.sub, text: idiomHead + idiom[lv.id], rules: [] });
+        return;
+      }
+      results.push(buildSentence(tokens, pred, lv.id, question));
+    });
+    results.forEach(function (r) { allRules = allRules.concat(r.rules); });
+
+    var tagged = tokens.map(function (t, i) {
+      var core = t.replace(PUNCT, '');
+      var isPred = pred && i === pred.index;
+      var tags = [];
+      if (isPred) {
+        tags.push('서술어');
+        if (pred.analysis.copula) tags.push('계사(이다)');
+        else if (pred.analysis.lemma) tags.push(pred.analysis.lemma);
+        if (pred.analysis.tense === 'past') tags.push('과거 -았/었-');
+        if (pred.analysis.tense === 'fut') tags.push('미래 -겠-');
+        if (pred.analysis.type === 'quest') tags.push('의문');
+        if (pred.analysis.type === 'imp') tags.push('명령·청유');
+        if (pred.analysis.special) tags.push('어미 규칙');
+      }
+      if (HONOR_NOUN.test(core) && core.slice(-1) !== ',') tags.push('높임 대상');
+      if (/께/.test(core)) tags.push('조사 께');
+      return { text: t, tags: tags, pred: !!isPred };
+    });
+
+    return { input: raw, levels: results, tokens: tagged, rules: dedupe(allRules), question: question };
+  }
+
+  function buildSentence(tokens, pred, levelId, question) {
+    var rules = [];
+    var out = tokens.slice();
+
+    // ---- 주체 / 객체 판정 (원형 토큰 기준, 호격 쉼표 주의) ----
+    var hasHonSubject = false, inanimSubject = false, hasHonObject = false;
+    for (var i = 0; i < tokens.length; i++) {
+      var raw = tokens[i];
+      var t = raw.replace(PUNCT, '');
+      if (pred && i === pred.index) continue;
+      var vocative = /,$/.test(raw);
+      if (/께$|께서$/.test(t)) hasHonObject = true;
+      if (HONOR_NOUN.test(t) && !vocative && !/께$/.test(t)) hasHonSubject = true;
+      if (/님/.test(t)) hasHonObject = true;
+      if (pred && i === pred.index - 1 && /(이|가)$/.test(t) && !HONOR_NOUN.test(t) && INANIM.test(t)) inanimSubject = true;
+    }
+
+    var a = pred ? pred.analysis : null;
+    var lemma = (a && a.lemma) ? a.lemma : null;
+    var type = a ? a.type : 'decl';
+
+    var elevate = false;
+    if (pred) {
+      if (hasHonSubject) elevate = true;
+      else if (levelId !== 'hae' && (type === 'quest' || type === 'imp') && !inanimSubject && lemma && PERSON_PREDICATES[lemma]) elevate = true;
+    }
+    var humble = hasHonObject && !!lemma && (lemma === '주다' || lemma === '묻다' || lemma === '물어보다' || lemma === '보다' || lemma === '말하다');
+    if (humble) elevate = false;
+
+    if (pred) {
+      var text = renderPredicate(pred, levelId, elevate, humble);
+      out[pred.index] = text + pred.punct;
+
+      if (humble && lemma && LEXMAP[lemma] && LEXMAP[lemma].hum) {
+        rules.push({ tag: '객체 높임', before: lemma, after: LEXMAP[lemma].hum + '다', note: '주다→드리다, 묻다→여쭈다 (듣는 이를 높이는 겸양)' });
+      } else if (elevate && lemma && LEXMAP[lemma]) {
+        if (LEXMAP[lemma].hon) rules.push({ tag: '어휘 높임', before: lemma, after: LEXMAP[lemma].hon + '다', note: '어휘 자체를 높임말로 교체' });
+        else rules.push({ tag: '주체 높임', before: LEXMAP[lemma].stem + '-', after: addSi(stemFor(LEXMAP[lemma], 'si')) + '-', note: '선어말어미 -(으)시-' });
+      }
+      if (a.copula) rules.push({ tag: '계사', before: pred.core, after: text, note: '서술격 조사 이다의 등급 교체' });
+      else rules.push(endingRule(pred.core, text, levelId, a.type));
+      if (a.special) rules.push({ tag: '어미 변환', before: pred.core, after: text, note: '-(으)ㄹ래 / -(으)ㄹ게 어미 처리' });
+    }
+
+    // ---- 어휘 · 대명사 · 조사 ----
+    var upgradeNouns = elevate;
+    for (var j = 0; j < out.length; j++) {
+      if (pred && j === pred.index) continue;
+      var tok = out[j].replace(PUNCT, '');
+      var newTok = null;
+      if (upgradeNouns) {
+        var lex = nounUpgrade(tok);
+        if (lex) { newTok = lex.text; rules.push({ tag: '어휘 교체', before: tok, after: lex.text, note: lex.note }); }
+        if (!newTok) { var sp = subjectParticle(tok); if (sp) { newTok = sp; rules.push({ tag: '조사 교체', before: tok, after: sp, note: '이/가 → 께서 (주체 높임)' }); } }
+        if (!newTok && levelId !== 'hae') { var pr = pronounUp(tok); if (pr) { newTok = pr; rules.push({ tag: '대명사', before: tok, after: pr, note: '나 → 저 (겸양)' }); } }
+      } else if (levelId === 'hae') {
+        var pr2 = pronounDown(tok);
+        if (pr2) newTok = pr2;
+      }
+      if (newTok) out[j] = newTok;
+    }
+
+    return { id: levelId, name: levelName(levelId), sub: levelSub(levelId), text: out.join(' '), rules: dedupe(rules) };
+  }
+
+  function levelName(id) { return id === 'hae' ? '해체' : id === 'haeyo' ? '해요체' : '하십시오체'; }
+  function levelSub(id) { return id === 'hae' ? '반말' : id === 'haeyo' ? '일상 존댓말' : '격식'; }
+
+  function endingRule(from, to, levelId, type) {
+    var after = levelId === 'hae'
+      ? '-아/어 (해체)'
+      : levelId === 'haeyo'
+        ? (type === 'imp' ? '-(으)세요 (해요체)' : '-아/어요 (해요체)')
+        : (type === 'quest' ? '-ㅂ니까 (하십시오체)' : type === 'imp' ? '-(으)십시오' : '-ㅂ니다 (하십시오체)');
+    return { tag: '종결어미', before: from, after: after, note: '상대 높임법 — 문장을 맺는 어미의 등급' };
+  }
+
+  function dedupe(rules) {
+    var seen = {}, out = [];
+    rules.forEach(function (r) {
+      if (!r || !r.before) return;
+      var k = r.tag + '|' + r.before + '|' + r.after;
+      if (seen[k]) return;
+      seen[k] = 1; out.push(r);
+    });
+    return out;
+  }
+
+  var API = {
+    transform: transform,
+    LEVELS: LEVELS,
+    _forms: FORMS,
+    _analyze: analyzeWord,
+    _conjugate: conjugate,
+    _lex: LEXMAP
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  root.KPolite = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
+   K-Polite Lab — 화면 로직
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var K = window.KPolite;
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  /* ---------- 데이터 ---------- */
+  var EXAMPLES = ['밥 먹었어?', '교수님, 내일 수업 있어?', '이거 좀 도와줘', '오늘 발표 준비 다 했어', '집에 가고 싶어'];
+
+  var SCENARIOS = [
+    {
+      id: 'mail', icon: '✉️', title: '교수님께 질문 메일',
+      formal: {
+        ko: '교수님, 안녕하십니까. 언어학과 202400456 마흐무드존입니다. 과제와 관련하여 여쭤보고 싶은 것이 있어 연락드렸습니다. 바쁘시겠지만 시간 되실 때 답변 주시면 감사하겠습니다.',
+        en: 'Dear Professor, this is Mahmudjon (202400456, Linguistics). I am writing to ask a question about the assignment. I would be grateful for your reply whenever you have time.',
+        uz: 'Assalomu alaykum, professor. Men Mahmudjon (202400456, tilshunoslik). Topshiriq bo‘yicha savolim bor edi. Vaqtingiz bo‘lganda javob bersangiz juda minnatdor bo‘lardim.'
+      },
+      soft: {
+        ko: '교수님 안녕하세요! 언어학과 마흐무드존입니다. 과제에 대해 궁금한 점이 있어서 연락드렸어요. 시간 되실 때 편하게 답변 주시면 감사하겠습니다.',
+        en: 'Hello Professor! This is Mahmudjon from Linguistics. I had a quick question about the assignment — no rush, whenever you have time.',
+        uz: 'Assalomu alaykum, professor! Men tilshunoslikdan Mahmudjon. Topshiriq yuzasidan bir savolim bor edi — shoshilinch emas, vaqtingiz bo‘lganda yozib qo‘ying.'
+      }
+    },
+    {
+      id: 'team', icon: '🧩', title: '조별과제 팀원에게 부탁',
+      formal: {
+        ko: '혹시 이번 조별과제에서 발표 자료 정리를 맡아 주실 수 있으십니까? 어려우시면 제가 다른 부분을 맡겠습니다.',
+        en: 'Would you be able to take charge of organizing the slides for our group project? If that is difficult, I can take a different part.',
+        uz: 'Guruh loyihasida taqdimot slaydlarini tayyorlashni o‘z zimmangizga olasizmi? Qiyin bo‘lsa, men boshqa qismini olaman.'
+      },
+      soft: {
+        ko: '이번 조별과제에서 발표 자료 정리 좀 맡아 줄 수 있어요? 힘들면 제가 다른 부분 할게요!',
+        en: 'Could you handle the slides for our group project? If it’s too much, I’ll take another part!',
+        uz: 'Guruh loyihasida slaydlarni tayyorlashni o‘z ustingizga olasizmi? Og‘ir bo‘lsa, men boshqa qismini bajaraman.'
+      }
+    },
+    {
+      id: 'senior', icon: '🙇', title: '선배에게 인사·질문',
+      formal: {
+        ko: '선배님, 안녕하세요. 언어학과 마흐무드존입니다. 수강신청에 대해 여쭤보고 싶은 것이 있는데, 잠깐 시간 괜찮으십니까?',
+        en: 'Hello, senior. This is Mahmudjon from Linguistics. I would like to ask about course registration — do you have a moment?',
+        uz: 'Assalomu alaykum, oqsoqol. Men tilshunoslikdan Mahmudjon. Fan tanlash bo‘yicha savolim bor edi, bir daqiqa vaqtingiz bormi?'
+      },
+      soft: {
+        ko: '선배님 안녕하세요! 마흐무드존이에요. 수강신청 관련해서 궁금한 게 있는데, 잠깐 시간 괜찮으세요?',
+        en: 'Hi senior! It’s Mahmudjon. I have a question about course registration — got a minute?',
+        uz: 'Salom! Men Mahmudjon. Fan tanlash bo‘yicha savolim bor — bir daqiqa vaqtingiz bormi?'
+      }
+    },
+    {
+      id: 'office', icon: '🏛️', title: '행정실·도서관 문의',
+      formal: {
+        ko: '안녕하십니까. 언어학과 202400456 마흐무드존입니다. 졸업 요건에 대해 문의드리고자 합니다. 확인해 주시면 감사하겠습니다.',
+        en: 'Hello, I am Mahmudjon (202400456, Linguistics). I would like to ask about graduation requirements. Thank you for checking.',
+        uz: 'Assalomu alaykum. Men Mahmudjon (202400456, tilshunoslik). Bitiruv talablari bo‘yicha so‘ramoqchi edim. Tekshirib bersangiz minnatdor bo‘lardim.'
+      },
+      soft: {
+        ko: '안녕하세요! 언어학과 마흐무드존입니다. 졸업 요건에 대해 궁금한 게 있어서요. 확인해 주실 수 있을까요?',
+        en: 'Hi! This is Mahmudjon from Linguistics. I have a question about graduation requirements — could you check for me?',
+        uz: 'Salom! Men tilshunoslikdan Mahmudjon. Bitiruv talablari haqida savolim bor edi — tekshirib bera olasizmi?'
+      }
+    },
+    {
+      id: 'cafe', icon: '☕', title: '식당·카페 주문',
+      formal: {
+        ko: '실례합니다, 아메리카노 한 잔 주시겠습니까? 사이즈는 톨로 부탁드립니다.',
+        en: 'Excuse me, may I have one Americano? A tall size, please.',
+        uz: 'Kechirasiz, bitta amerikano olsam bo‘ladimi? Tall o‘lchamda, iltimos.'
+      },
+      soft: {
+        ko: '저기요, 아메리카노 한 잔 주세요! 톨 사이즈로 주시면 돼요.',
+        en: 'Hi, one Americano please! Tall size is fine.',
+        uz: 'Assalomu alaykum, bitta amerikano, iltimos! Tall o‘lchamda bo‘lsa bo‘ladi.'
+      }
+    },
+    {
+      id: 'present', icon: '🎤', title: '수업 발표 마무리 인사',
+      formal: {
+        ko: '이상으로 발표를 마치겠습니다. 경청해 주셔서 감사합니다. 질문이 있으시면 말씀해 주시기 바랍니다.',
+        en: 'That concludes my presentation. Thank you for listening. Please feel free to ask any questions.',
+        uz: 'Taqdimotimni shu bilan yakunlayman. E’tiboringiz uchun rahmat. Savollaringiz bo‘lsa, marhamat.'
+      },
+      soft: {
+        ko: '여기까지 제 발표였습니다. 들어 주셔서 감사해요. 궁금한 점 있으면 편하게 물어봐 주세요!',
+        en: 'That’s the end of my presentation. Thanks for listening! Ask me anything you’re curious about.',
+        uz: 'Taqdimotim shu yerda tugadi. Tinglaganingiz uchun rahmat! Savollaringiz bo‘lsa, bemalol so‘rang.'
+      }
+    }
+  ];
+
+  var QUIZ = [
+    {
+      q: '카페에서 직원이 커피를 가져다주며 하는 말로 알맞은 것은?',
+      opts: ['커피 나오셨습니다', '커피 나왔습니다', '커피 나오셨어요'],
+      answer: 1,
+      why: '주체 높임 -(으)시-는 사람 주체에만 붙습니다. 커피는 사물이므로 ‘나왔습니다’가 맞습니다.'
+    },
+    {
+      q: '교수님께 질문할 때 가장 알맞은 표현은?',
+      opts: ['교수님, 뭐 좀 물어봐도 돼요?', '교수님, 여쭤봐도 될까요?', '교수님, 물어볼게요'],
+      answer: 1,
+      why: '객체 높임 어휘입니다. 묻다 → 여쭈다, 물어보다 → 여쭤보다로 바꿔야 합니다.'
+    },
+    {
+      q: '“할머니 ( ) 선물을 드렸습니다.” 빈칸에 알맞은 조사는?',
+      opts: ['에게', '께', '께서'],
+      answer: 1,
+      why: '받는 대상(객체)을 높이는 조사는 ‘께’입니다. ‘께서’는 주어를 높이는 주격조사입니다.'
+    },
+    {
+      q: '교수님께 나이를 물을 때 알맞은 것은?',
+      opts: ['나이가 어떻게 되십니까?', '연세가 어떻게 되십니까?', '나이를 물어봐도 됩니까?'],
+      answer: 1,
+      why: '어휘 높임입니다. 높일 대상의 나이는 ‘연세’로 바꿔야 합니다.'
+    },
+    {
+      q: '교수님께 “밥 먹었어?”를 바르게 바꾼 것은?',
+      opts: ['밥 먹었습니까?', '진지 드셨습니까?', '식사 하셨어요?'],
+      answer: 1,
+      why: '어휘(밥→진지, 먹다→드시다)와 격식 종결어미(-ㅂ니까)를 모두 갖춘 표현입니다.'
+    }
+  ];
+
+  var LEVEL_LABEL = { hae: '반말 · 친구', haeyo: '일상 존댓말 · 아는 어른', hapsio: '격식 · 교수님' };
+  var state = { tone: 'formal', scen: 'mail', qi: 0, score: 0, answered: false, lastResult: null };
+
+  /* ---------- 공통 유틸 ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 1900);
+  }
+
+  function selectNode(node) {
+    try {
+      var sel = window.getSelection();
+      if (!sel) return false;
+      var range = document.createRange();
+      range.selectNodeContents(node);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // 미니앱 화면에는 클립보드 객체가 없으므로,
+  // 문장을 실제로 선택한 뒤 복사 명령을 쓰고,
+  // 그것도 막히면 선택 상태로 두어 길게 눌러 복사할 수 있게 한다.
+  function copyText(text, node) {
+    var selected = node ? selectNode(node) : false;
+    var ok = false;
+    if (selected) {
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    }
+    if (!ok) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+    }
+    if (ok) { toast('복사했어요'); return; }
+    if (!selected && node) selectNode(node);
+    toast('문장이 선택되었습니다 — 길게 눌러 복사하세요');
+  }
+
+  function speak(text) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      toast('이 환경에서는 음성 재생을 지원하지 않습니다.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text).replace(/[~…]+/g, ''));
+      u.lang = 'ko-KR';
+      u.rate = 0.95;
+      u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) { toast('음성을 재생할 수 없습니다.'); }
+  }
+
+  /* ---------- 탭 ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { selectTab(tab.dataset.panel); });
+    tab.addEventListener('keydown', function (e) {
+      var i = tabs.indexOf(tab);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        var n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[n].focus();
+        selectTab(tabs[n].dataset.panel);
+      }
+    });
+  });
+  function selectTab(name) {
+    tabs.forEach(function (t) {
+      var on = t.dataset.panel === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      var panel = document.getElementById('panel-' + t.dataset.panel);
+      if (panel) panel.hidden = !on;
+    });
+  }
+
+  /* ---------- 01 말투 변환기 ---------- */
+  var input = $('#input'), results = $('#results'), rulesInner = $('#rulesInner');
+
+  EXAMPLES.forEach(function (ex) {
+    var b = el('button', 'chip', ex);
+    b.type = 'button';
+    b.addEventListener('click', function () { input.value = ex; run(); input.focus(); });
+    $('#chips').appendChild(b);
+  });
+
+  function buildLevelCard(lv) {
+    var card = el('article', 'card card--' + lv.id);
+    var head = el('div', 'card-head');
+    head.appendChild(el('span', 'level-name', lv.name));
+    head.appendChild(el('span', 'level-sub', LEVEL_LABEL[lv.id] || lv.sub));
+    card.appendChild(head);
+
+    if (lv.id === 'hapsio') {
+      var stamp = el('div', 'stamp', '높 임');
+      card.appendChild(stamp);
+    }
+
+    var out = el('p', 'out', lv.text || '—');
+    card.appendChild(out);
+
+    var tags = el('ul', 'tags');
+    (lv.rules || []).slice(0, 4).forEach(function (r) {
+      var t = el('li', 'tag' + (r.tag === '어휘 높임' || r.tag === '객체 높임' ? ' tag--seal' : ''), r.tag);
+      tags.appendChild(t);
+    });
+    if (tags.children.length) card.appendChild(tags);
+
+    var foot = el('div', 'card-foot');
+    var bs = el('button', 'ghost', '🔊 발음 듣기');
+    bs.type = 'button';
+    bs.addEventListener('click', function () { speak(lv.text); });
+    var bc = el('button', 'ghost', '📋 복사');
+    bc.type = 'button';
+    bc.addEventListener('click', function () { copyText(lv.text, out); });
+    foot.appendChild(bs); foot.appendChild(bc);
+    card.appendChild(foot);
+    return card;
+  }
+
+  function renderRules(rules) {
+    rulesInner.innerHTML = '';
+    if (!rules.length) {
+      rulesInner.appendChild(el('p', 'rule-row', '이 문장에서는 바뀐 규칙이 없습니다.'));
+      return;
+    }
+    rules.forEach(function (r) {
+      var row = el('div', 'rule-row');
+      row.appendChild(el('div', 'k', r.tag));
+      var v = el('div', 'v');
+      var b = el('b', null, r.before + ' → ' + r.after);
+      v.appendChild(b);
+      if (r.note) v.appendChild(el('small', null, r.note));
+      row.appendChild(v);
+      rulesInner.appendChild(row);
+    });
+  }
+
+  function run() {
+    var text = input.value.trim();
+    if (!text) {
+      results.innerHTML = '';
+      rulesInner.innerHTML = '<p class="rule-row">문장을 입력하면 세 가지 말투로 바꿔 드립니다.</p>';
+      return;
+    }
+    var res = K.transform(text);
+    state.lastResult = res;
+    results.innerHTML = '';
+    res.levels.forEach(function (lv) { results.appendChild(buildLevelCard(lv)); });
+    renderRules(res.rules);
+    renderAnalysis(res);
+    try { sessionStorage.setItem('kpolite.input', text); } catch (e) {}
+  }
+
+  $('#go').addEventListener('click', run);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(); }
+  });
+  var typeTimer = null;
+  input.addEventListener('input', function () {
+    clearTimeout(typeTimer);
+    typeTimer = setTimeout(run, 320);
+  });
+
+  /* ---------- 02 상황별 템플릿 ---------- */
+  var scenList = $('#scen-list');
+  SCENARIOS.forEach(function (s) {
+    var b = el('button', 'scen');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', s.id === state.scen ? 'true' : 'false');
+    b.dataset.id = s.id;
+    b.appendChild(el('span', 'ico', s.icon));
+    b.appendChild(document.createTextNode(s.title));
+    b.addEventListener('click', function () { state.scen = s.id; paintScenario(); });
+    scenList.appendChild(b);
+  });
+
+  document.querySelectorAll('.segmented button').forEach(function (b) {
+    b.addEventListener('click', function () { state.tone = b.dataset.tone; paintScenario(); });
+  });
+
+  function currentScenario() {
+    for (var i = 0; i < SCENARIOS.length; i++) if (SCENARIOS[i].id === state.scen) return SCENARIOS[i];
+    return SCENARIOS[0];
+  }
+
+  function paintScenario() {
+    document.querySelectorAll('.scen').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.id === state.scen ? 'true' : 'false');
+    });
+    document.querySelectorAll('.segmented button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.tone === state.tone ? 'true' : 'false');
+    });
+    var s = currentScenario();
+    var t = s[state.tone];
+    $('#scen-ko').textContent = t.ko;
+    $('#scen-en').textContent = t.en;
+    $('#scen-uz').textContent = t.uz;
+  }
+  $('#scen-speak').addEventListener('click', function () { speak($('#scen-ko').textContent); });
+  $('#scen-copy').addEventListener('click', function () { copyText($('#scen-ko').textContent, $('#scen-ko')); });
+
+  /* ---------- 03 언어학 분석 ---------- */
+  function renderAnalysis(res) {
+    $('#anaHint').textContent = res.tokens.length + '개 어절';
+    var s = $('#anaSentence');
+    s.textContent = '“' + res.input + '”';
+    var box = $('#anaTokens');
+    box.innerHTML = '';
+    res.tokens.forEach(function (t) {
+      var tok = el('span', 'tok' + (t.pred ? ' is-pred' : ''));
+      tok.appendChild(document.createTextNode(t.text));
+      if (t.tags.length) {
+        var em = el('em', /높임 대상|활용/.test(t.tags.join(' ')) ? 'hi' : null, t.tags.join(' · '));
+        tok.appendChild(em);
+      }
+      box.appendChild(tok);
+    });
+    var rbox = $('#anaRules');
+    rbox.innerHTML = '';
+    if (!res.rules.length) {
+      rbox.appendChild(el('p', 'rule-row', '이 문장에 적용된 높임 규칙이 없습니다. (예: ‘밥 먹었어?’를 입력해 보세요.)'));
+      return;
+    }
+    res.rules.forEach(function (r) {
+      var row = el('div', 'rule-row');
+      row.appendChild(el('div', 'k', r.tag));
+      var v = el('div', 'v');
+      v.appendChild(el('b', null, r.before + ' → ' + r.after));
+      if (r.note) v.appendChild(el('small', null, r.note));
+      row.appendChild(v);
+      rbox.appendChild(row);
+    });
+  }
+
+  /* ---------- 04 퀴즈 ---------- */
+  var quizQ = $('#quizQ'), quizOpts = $('#quizOpts'), quizFeedback = $('#quizFeedback'),
+      quizEnd = $('#quizEnd'), quizProgress = $('#quizProgress'), quizScore = $('#quizScore');
+
+  function paintQuiz() {
+    quizFeedback.innerHTML = '';
+    quizEnd.innerHTML = '';
+    while (quizOpts.firstChild) quizOpts.removeChild(quizOpts.firstChild);
+
+    if (state.qi >= QUIZ.length) {
+      quizQ.textContent = '';
+      quizProgress.textContent = '완료';
+      var big = el('p', 'big', state.score + ' / ' + QUIZ.length);
+      var msg = state.score === QUIZ.length ? '완벽해요! 높임법 박사 🎉'
+        : state.score >= 3 ? '훌륭해요! 조금만 더 다듬으면 완벽합니다.'
+        : '한 번 더 풀어 보면 금방 익어요.';
+      quizEnd.appendChild(big);
+      quizEnd.appendChild(el('p', null, msg));
+      var again = el('button', 'primary', '다시 풀기');
+      again.type = 'button';
+      again.style.marginTop = '6px';
+      again.addEventListener('click', function () {
+        state.qi = 0; state.score = 0; state.answered = false; paintQuiz();
+      });
+      quizEnd.appendChild(again);
+      return;
+    }
+
+    var q = QUIZ[state.qi];
+    state.answered = false;
+    quizProgress.textContent = 'Q' + (state.qi + 1) + ' / ' + QUIZ.length;
+    quizScore.textContent = state.score + '점';
+    quizQ.textContent = q.q;
+
+    q.opts.forEach(function (text, i) {
+      var b = el('button', 'opt', text);
+      b.type = 'button';
+      b.addEventListener('click', function () { answer(i); });
+      quizOpts.appendChild(b);
+    });
+  }
+
+  function answer(i) {
+    if (state.answered) return;
+    state.answered = true;
+    var q = QUIZ[state.qi];
+    var btns = Array.prototype.slice.call(quizOpts.children);
+    btns.forEach(function (b, idx) {
+      b.disabled = true;
+      if (idx === q.answer) b.classList.add('is-right');
+      if (idx === i && i !== q.answer) b.classList.add('is-wrong');
+    });
+    if (i === q.answer) state.score++;
+    quizScore.textContent = state.score + '점';
+
+    var fb = el('div', 'feedback');
+    var title = el('b', null, i === q.answer ? '정답입니다!' : '아쉽지만 오답입니다.');
+    fb.appendChild(title);
+    var why = el('span', 'why', q.why);
+    fb.appendChild(why);
+    quizFeedback.appendChild(fb);
+
+    var next = el('button', 'primary', state.qi === QUIZ.length - 1 ? '결과 보기' : '다음 문항');
+    next.type = 'button';
+    next.style.marginTop = '10px';
+    next.addEventListener('click', function () { state.qi++; paintQuiz(); });
+    quizFeedback.appendChild(next);
+  }
+
+  /* ---------- 시작 ---------- */
+  var saved = null;
+  try { saved = sessionStorage.getItem('kpolite.input'); } catch (e) {}
+  input.value = saved || EXAMPLES[0];
+  paintScenario();
+  paintQuiz();
+  run();
+})();
+
+</script>
+</body>
+</html>
